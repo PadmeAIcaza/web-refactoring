@@ -107,7 +107,7 @@ public class FactServlet extends HttpServlet {
 		out.println("<center><h2>Robert L. Glass: Facts and Fallacies of Software Engineering</h2></center>");
 		out.println("<hr/>");
 
-		Fact temp = list.getRandom();
+		Fact temp = list.getRandomFact();
 		out.println("<p><center>");
 		out.println("<div style=\"width:800px; color:yellow; background-color:gray\">");
 		out.println("<br/>&nbsp;&nbsp;&nbsp;&nbsp;" + temp.getText());
@@ -189,7 +189,7 @@ public class FactServlet extends HttpServlet {
 			}else{
 				out.println("<dl>");
 				for (int i = 0; i < results.getSize() ; i++){
-					temp = results.get(i);
+					temp = results.getFact(i);
 					out.println("<dt>" + temp.getText() + "</dt>");
 					out.println("<dd>&mdash;" + temp.getAuthor() + "</dd>");
 					out.println("<dd>&mdash;" + temp.getType() + "</dd>");

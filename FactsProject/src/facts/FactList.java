@@ -15,46 +15,52 @@ public class FactList{
 		randomGen = new Random (System.currentTimeMillis());
 	}
 
-	public void set(Fact f)
+	public void addFact(Fact fact)
 	{
-		factList.add(f);
+		factList.add(fact);
 	}
 
 	public int getSize(){
 		return factList.size();
 	}
 
-	public Fact get(int i){
-		return (Fact) factList.get (i);
+	public Fact getFact(int index){
+		return (Fact) factList.get (index);
 	}
+	
 
-	public FactList search (String searchString, int mode)
-	{
-		FactList fl = new FactList();
-		for (int i = 0; i < factList.size(); i++)
-		{
-			Fact fact = factList.get(i);
-			if (mode == FactSearchMode.AUTHOR_VAL && 
-					fact.getAuthor().toLowerCase().indexOf(searchString.toLowerCase()) != -1){  
-				fl.set(fact);
-			} else if (mode == FactSearchMode.TEXT_VAL && 
-					fact.getText().toLowerCase().indexOf(searchString.toLowerCase()) != -1){  
-				fl.set(fact);
-			} else if (mode == FactSearchMode.TYPE_VAL && 
-					fact.getType().toLowerCase().indexOf(searchString.toLowerCase()) != -1){  
-				fl.set(fact);
-			} else if ((mode == FactSearchMode.ALL_VAL) &&
-					(fact.getAuthor().toLowerCase().indexOf (searchString.toLowerCase()) != -1  ||
-					fact.getText().toLowerCase().indexOf (searchString.toLowerCase()) != -1 ||
-					fact.getType().toLowerCase().indexOf (searchString.toLowerCase()) != -1)){  
-				fl.set(fact);
-			}
-		}
-		return fl;
-	}
 
-	public Fact getRandom(){
+	public Fact getRandomFact(){
 		return factList.get(randomGen.nextInt(factList.size()));
 	}
+	
+    public FactList search(String searchString, int mode) {
+        FactList results = new FactList();
+        for (Fact fact : factList) {
+            if (matchesSearchCriteria(fact, searchString, mode)) {
+                results.addFact(fact);
+            }
+        }
+        return results;
+    }
+	
+	// extracted method to handle matching logic to improve readability
+    private boolean matchesSearchCriteria(Fact fact, String searchString, int mode) {
+        String searchLower = searchString.toLowerCase();
+        switch (mode) {
+            case FactSearchMode.AUTHOR_VAL:
+                return fact.getAuthor().toLowerCase().contains(searchLower);
+            case FactSearchMode.TEXT_VAL:
+                return fact.getText().toLowerCase().contains(searchLower);
+            case FactSearchMode.TYPE_VAL:
+                return fact.getType().toLowerCase().contains(searchLower);
+            case FactSearchMode.ALL_VAL:
+                return fact.getAuthor().toLowerCase().contains(searchLower) ||
+                        fact.getText().toLowerCase().contains(searchLower) ||
+                        fact.getType().toLowerCase().contains(searchLower);
+            default:
+                return false;
+        }
+    }
 
 }

@@ -54,7 +54,7 @@ public class Handler extends DefaultHandler{
 	@Override
 	public void endElement (String uri, String name, String qName){
 		if (qName.equalsIgnoreCase (factElem)){
-			list.set(temp);
+			list.addFact(temp);
 			temp = null;
 		}
 	}

@@ -24,7 +24,7 @@ public class FactListTest {
         fact1.setText("You can manage quality into a software product.");
         fact1.setType("Fallacy");
 
-        factList.set(fact1);
+        factList.addFact(fact1);
     }
 
     @Test
@@ -34,7 +34,7 @@ public class FactListTest {
 
         // observability: returns the factList of the author
         assertEquals(1, result.getSize());
-        assertEquals("Robert Glass", result.get(0).getAuthor());
+        assertEquals("Robert Glass", result.getFact(0).getAuthor());
     }
 
     @Test
@@ -53,7 +53,7 @@ public class FactListTest {
 
         // observability: returns factList that contains the given string
         assertEquals(1, result.getSize());
-        assertEquals("You can manage quality into a software product.", result.get(0).getText());
+        assertEquals("You can manage quality into a software product.", result.getFact(0).getText());
     }
 
     @Test
@@ -72,7 +72,7 @@ public class FactListTest {
 
         // observability: return factList of fallacy type
         assertEquals(1, result.getSize());
-        assertEquals("Fallacy", result.get(0).getType());
+        assertEquals("Fallacy", result.getFact(0).getType());
     }
 
     @Test
@@ -91,7 +91,7 @@ public class FactListTest {
 
         // observability: return factList that contain given string from valid author
         assertEquals(1, result.getSize());
-        assertEquals("Robert Glass", result.get(0).getAuthor());
+        assertEquals("Robert Glass", result.getFact(0).getAuthor());
     }
     
     @Test
