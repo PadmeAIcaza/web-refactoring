@@ -16,26 +16,34 @@ import javax.servlet.http.HttpSession;
 
 /**
  * Servlet implementation class FactServlet
+ * handles the display of random facts, search functionality, and serach history
  */
 @WebServlet("/FactServlet")
 
 public class FactServlet extends HttpServlet {
 
+	// constants for file paths and servlet URL
 	private static final String jsFile = "/facts/facts.js";
 	private static final String thisServlet = "http://localhost:8080/FactsProject/";
+	
+	// FactList instance to store the facts
 	private FactList list;
 
+	/**
+     * initializes the servlet by loading facts from an XML file.
+     */
 	@Override
 	public void init() throws ServletException{
 		super.init();
 		final String xmlFile = getServletContext().getRealPath("/WEB-INF/data/facts.xml");
 		Parser parser = new Parser(xmlFile);
-		list = parser.getFactList();
+		list = parser.getFactList(); // populate fact list from the XML file
 	}
 
 
 	/**
 	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
+	 * handles POST requests by redirecting to doGet.
 	 */
 	@Override
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -45,49 +53,144 @@ public class FactServlet extends HttpServlet {
 
 	/**
 	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
+	 * handles GET requests, processes search parameters, and generates the HTML response.
 	 */
 	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+	    // get search parameters
+	    String searchText  = request.getParameter("searchText");
+	    String searchMode = request.getParameter("searchMode");
 
-		String searchText  = request.getParameter("searchText");
-		String searchMode = request.getParameter("searchMode");
-		HttpSession session = request.getSession();
-		ServletContext servContext = getServletContext();
-		String sessionAttName = "sessionSearchList";
-		String contextAttName = "contextSearchList";
-		ArrayList<String> searchList = (ArrayList<String>) session.getAttribute(sessionAttName);
-		if (searchList == null){  
-			searchList = new ArrayList<String>();
-			session.setAttribute(sessionAttName, searchList);
-		}
-		ArrayList<String> searchContextList = (ArrayList<String>) servContext.getAttribute(contextAttName);
-		if (searchContextList == null){  // if the session is new, the searchContextList won't exist.
-			searchContextList = new ArrayList<String>();
-			servContext.setAttribute(contextAttName, searchContextList);
-		}
-		if (searchText != null && searchText.length() > 0){
-			searchList.add(searchText);
-			searchContextList.add(searchText);
-		}
-		// Remove the oldest searches if more than 5
-		if (searchList.size() > 5){
-			searchList.remove(0);
-		}
-		if (searchContextList.size() > 5){
-			searchContextList.remove(0);
-		}
-		// Done with updating the search lists
-
-		/* Print HTML response page */
-		response.setContentType("text/html");
-		PrintWriter out = response.getWriter();
-		printHeader(out);
-		printBody(out);
-		printSearch(out, searchText, searchMode);
-		printSearcheHistory(out, searchList, searchContextList);
-		printFooter(out);
+	    // get session and context objects
+	    HttpSession session = request.getSession();
+	    ServletContext servContext = getServletContext();
+	    
+	    // manage search history
+	    updateSearchHistory(session, servContext, searchText);
+	    
+	    // prepare HTML response
+	    response.setContentType("text/html");
+	    PrintWriter out = response.getWriter();
+	    
+	    // print HTML sections
+	    printHeader(out);
+	    printBody(out);
+	    printSearchResults(out, searchText, searchMode);
+	    printSearchHistory(out, session, servContext);
+	    printFooter(out);
 	}
 
+	private void updateSearchHistory(HttpSession session, ServletContext servContext, String searchText) {
+	    String sessionAttName = "sessionSearchList";
+	    String contextAttName = "contextSearchList";
+
+	    // retrieve or create session based search history
+	    ArrayList<String> searchList = (ArrayList<String>) session.getAttribute(sessionAttName);
+	    if (searchList == null) {
+	        searchList = new ArrayList<String>();
+	        session.setAttribute(sessionAttName, searchList);
+	    }
+
+	    // retrieve or create context based search history
+	    ArrayList<String> searchContextList = (ArrayList<String>) servContext.getAttribute(contextAttName);
+	    if (searchContextList == null) {
+	        searchContextList = new ArrayList<String>();
+	        servContext.setAttribute(contextAttName, searchContextList);
+	    }
+
+	    // add new search text to both session and context search history
+	    if (searchText != null && searchText.length() > 0) {
+	        searchList.add(searchText);
+	        searchContextList.add(searchText);
+	    }
+
+	    // remove the oldest searches if there are more than 5
+	    if (searchList.size() > 5) {
+	        searchList.remove(0);
+	    }
+	    if (searchContextList.size() > 5) {
+	        searchContextList.remove(0);
+	    }
+	}
+
+	private void printSearchResults(PrintWriter out, String searchText, String searchMode) {
+	    if (searchText != null && !searchText.equals("")) {  // Received a search request
+	        int searchModeVal = FactSearchMode.ALL_VAL;  // Default
+	        if (searchMode != null && !searchMode.equals("")) {
+	            searchModeVal = getSearchMode(searchMode);
+	        }
+	        FactList results = list.search(searchText, searchModeVal);
+	        displaySearchResults(out, results);
+	    }
+	}
+
+	private int getSearchMode(String searchMode) {
+	    switch (searchMode) {
+	        case "text":
+	            return FactSearchMode.TEXT_VAL;
+	        case "author":
+	            return FactSearchMode.AUTHOR_VAL;
+	        case "type":
+	            return FactSearchMode.TYPE_VAL;
+	        default:
+	            return FactSearchMode.ALL_VAL;
+	    }
+	}
+
+	private void displaySearchResults(PrintWriter out, FactList results) {
+	    if (results.getSize() == 0) {
+	        out.println("<p>Not Found!</p>");
+	    } else {
+	        out.println("<dl>");
+	        for (int i = 0; i < results.getSize(); i++) {
+	            Fact temp = results.getFact(i);
+	            out.println("<dt>" + temp.getText() + "</dt>");
+	            out.println("<dd>&mdash;" + temp.getAuthor() + "</dd>");
+	            out.println("<dd>&mdash;" + temp.getType() + "</dd>");
+	        }
+	        out.println("</dl>");
+	    }
+	}
+
+	private void printSearchHistory(PrintWriter out, HttpSession session, ServletContext servContext) {
+	    ArrayList<String> searchList = (ArrayList<String>) session.getAttribute("sessionSearchList");
+	    ArrayList<String> searchContextList = (ArrayList<String>) servContext.getAttribute("contextSearchList");
+	    
+	    out.println("<td width=100>&nbsp;</td>");
+	    out.println("<td style=\"text-align:center\">");
+	    out.println("  <span style=\"font-weight:bold;font-size:120%\">Search History</span>");
+	    out.println("  <table border=1 style=\"background-color:MistyRose \">");
+	    out.println("    <tr>");
+	    out.println("    <td style=\"text-align:center\">");
+	    out.println("    <span style=\"font-weight:bold;font-size:110%\">Your Searches</span>");
+	    out.println("    <td style=\"text-align:center\">");
+	    out.println("    <span style=\"font-weight:bold;font-size:110%\">Other Searches</span>");
+	    out.println("    <tr>");
+	    out.println("    <td style=\"text-align:left\">");
+	    out.println("    <ol>");
+	    
+	    String searchTmp = "";
+	    for (int i = 0; i < searchList.size(); i++){ // The ith search string
+	    	searchTmp = searchList.get(i);
+	    	out.println(" <li><a href=\"" + thisServlet + "?searchText=" +
+	    	searchTmp + "&searchMode=both\" >"+searchTmp+"</a></li>");
+	    }
+	    	out.println(" </ol>");
+	    	out.println(" <td style=\"text-align:left\">");
+	    	out.println(" <ol>");
+	    for (int i = 0; i < searchContextList.size(); i++){ // The ith search string
+	    	searchTmp = searchContextList.get(i);
+	    	out.println(" <li><a href=\"" + thisServlet + "?searchText=" +
+	    	searchTmp + "&searchMode=both\" >"+searchTmp+"</a></li>");
+	    }
+	    out.println("    </ol>");
+	    out.println("  </tr></table>");
+	    out.println("</td></tr></table>");
+	}
+
+	/**
+	 * print header, body, and footer
+	 */
 	private void printHeader(PrintWriter out) {
 		out.println("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
 		out.println("<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">");
@@ -168,78 +271,6 @@ public class FactServlet extends HttpServlet {
 		out.println("</body>");
 		out.println("</html>");
 	}
-
-
-	private void printSearch(PrintWriter out, String searchText, String searchMode) {
-		if (searchText != null && !searchText.equals("")){  // Received a search request
-			int searchModeVal = FactSearchMode.ALL_VAL; // Default
-			if (searchMode != null && !searchMode.equals("")){  // If no parameter value, let it default.
-				if (searchMode.equals("text")){
-					searchModeVal = FactSearchMode.TEXT_VAL;
-				} else if (searchMode.equals("author")){
-					searchModeVal = FactSearchMode.AUTHOR_VAL;
-				} else if (searchMode.equals("type")){
-					searchModeVal = FactSearchMode.TYPE_VAL;
-				} 
-			}
-			FactList results = list.search(searchText, searchModeVal);
-			Fact temp;
-			if (results.getSize() == 0){
-				out.println("<p>Not Found! </p>");
-			}else{
-				out.println("<dl>");
-				for (int i = 0; i < results.getSize() ; i++){
-					temp = results.getFact(i);
-					out.println("<dt>" + temp.getText() + "</dt>");
-					out.println("<dd>&mdash;" + temp.getAuthor() + "</dd>");
-					out.println("<dd>&mdash;" + temp.getType() + "</dd>");
-				}
-				out.println("</dl>");
-			}
-			out.println("</td>");
-		}
-
-	}
-
-
-	private void printSearcheHistory(PrintWriter out, ArrayList<String> searchList, ArrayList<String> searchContextList) {
-		out.println("<td width=100>&nbsp;</td>");
-		out.println("<td style=\"text-align:center\">");
-		out.println("  <span style=\"font-weight:bold;font-size:120%\">Search History</span>");
-		out.println("  <table border=1 style=\"background-color:MistyRose \">");
-		out.println("    <tr>");
-		out.println("    <td style=\"text-align:center\">");
-		out.println("    <span style=\"font-weight:bold;font-size:110%\">Your Searches</span>");
-		out.println("    <td style=\"text-align:center\">");
-		out.println("    <span style=\"font-weight:bold;font-size:110%\">Other Searches</span>");
-		out.println("    <tr>");
-		out.println("    <td style=\"text-align:left\">");
-		out.println("    <ol>");
-		String searchTmp = "";
-
-		for (int i = 0; i < searchList.size(); i++){  // The ith search string
-			searchTmp = searchList.get(i);
-			out.println("      <li><a href=\"" + thisServlet + "?searchText=" + searchTmp + "&searchMode=both\" >"+searchTmp+"</a></li>");
-		}
-
-		out.println("    </ol>");
-		out.println("    <td style=\"text-align:left\">");
-		out.println("    <ol>");
-
-		for (int i = 0; i < searchContextList.size(); i++){  // The ith search string
-			searchTmp = searchContextList.get(i);
-			out.println("      <li><a href=\"" + thisServlet + "?searchText=" + searchTmp + "&searchMode=both\" >"+searchTmp+"</a></li>");
-		}
-
-		out.println("    </ol>");
-		out.println("  </tr></table>");
-		out.println("</td></tr></table>");
-
-	}
-
-
-
-
 
 
 }
