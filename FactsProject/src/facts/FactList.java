@@ -46,7 +46,7 @@ public class FactList{
     }
 	
 	// extracted method to handle matching logic to improve readability
-    private boolean matchesSearchCriteria(Fact fact, String searchString, int mode) {
+    boolean matchesSearchCriteria(Fact fact, String searchString, int mode) {
         String searchLower = searchString.toLowerCase();
         switch (mode) {
             case FactSearchMode.AUTHOR_VAL:

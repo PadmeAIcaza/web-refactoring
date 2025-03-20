@@ -44,7 +44,7 @@ public class NewFeatureTests {
         // create a fact with missing type
         Fact fact = new Fact();
         fact.setAuthor("Robert Glass");
-        fact.setText("A fact with no type.");
+        fact.setType("A fact with no type.");
         fact.setText(null);
         
         // attempt to add the fact (should not be added)
@@ -77,4 +77,6 @@ public class NewFeatureTests {
         factList.addFact(fact);
         assertEquals(0, factList.getSize()); // fact should not be added
     }
+    
+
 }
