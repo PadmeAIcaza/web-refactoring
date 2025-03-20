@@ -20,21 +20,11 @@ public class FactListTest {
         /** 
          * CONTROLLABILITY: Providing controlled input data
          */
-        
-        Fact fact0 = new Fact();
-        fact0.setAuthor("Padme Icaza");
-        fact0.setText("cool fact");
-        fact0.setType("meme");
-        
+
         Fact fact1 = new Fact();
         fact1.setAuthor("Robert Glass");
         fact1.setText("You can manage quality into a software product.");
         fact1.setType("Fallacy");
-        
-        Fact fact2 = new Fact();
-        fact2.setAuthor("John Cena");
-        fact2.setText("my name is John Cena");
-        fact2.setType("Truths");
 
         factList.addFact(fact1);
     }
