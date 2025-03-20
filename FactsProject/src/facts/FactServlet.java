@@ -48,6 +48,36 @@ public class FactServlet extends HttpServlet {
 	@Override
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		doGet(request, response);
+		
+		// get the parameters from the form
+	    String author = request.getParameter("author");
+	    String type = request.getParameter("type");
+	    String text = request.getParameter("text");
+
+	    // validate input data
+	    if (author == null || author.trim().isEmpty()) {
+	        response.getWriter().println("Author is required.");
+	        return;
+	    }
+	    if (type == null || type.trim().isEmpty()) {
+	        response.getWriter().println("Type is required.");
+	        return;
+	    }
+	    if (text == null || text.trim().isEmpty()) {
+	        response.getWriter().println("Fact text is required.");
+	        return;
+	    }
+
+	    // create and add the new fact
+	    Fact newFact = new Fact();
+	    newFact.setAuthor(author);
+	    newFact.setType(type);
+	    newFact.setText(text);
+
+	    list.addFact(newFact); // add the fact to the FactList
+
+	    // redirect or show success message
+	    response.getWriter().println("Fact added successfully!");
 	}
 
 
@@ -78,6 +108,19 @@ public class FactServlet extends HttpServlet {
 	    printSearchResults(out, searchText, searchMode);
 	    printSearchHistory(out, session, servContext);
 	    printFooter(out);
+	    
+	 // html for new feature 
+	    out.println("<h3>Add a New Fact</h3>");
+	    out.println("<form method=\"post\" action=\"FactServlet\">");
+	    out.println("    <label for=\"author\">Author:</label>");
+	    out.println("    <input type=\"text\" id=\"author\" name=\"author\" required><br><br>");
+	    out.println("    <label for=\"type\">Type:</label>");
+	    out.println("    <input type=\"text\" id=\"type\" name=\"type\" required><br><br>");
+	    out.println("    <label for=\"text\">Fact Text:</label>");
+	    out.println("    <textarea id=\"text\" name=\"text\" required></textarea><br><br>");
+	    out.println("    <input type=\"submit\" value=\"Submit Fact\">");
+	    out.println("</form>");
+
 	}
 
 	private void updateSearchHistory(HttpSession session, ServletContext servContext, String searchText) {

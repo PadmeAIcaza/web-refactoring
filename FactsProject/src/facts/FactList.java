@@ -17,7 +17,9 @@ public class FactList{
 
 	public void addFact(Fact fact)
 	{
-		factList.add(fact);
+	    if (fact != null && fact.getAuthor() != null && fact.getType() != null && fact.getText() != null) {
+	        factList.add(fact);  // only add valid facts
+	    } 
 	}
 
 	public int getSize(){
@@ -27,7 +29,6 @@ public class FactList{
 	public Fact getFact(int index){
 		return (Fact) factList.get (index);
 	}
-	
 
 
 	public Fact getRandomFact(){
@@ -64,3 +65,4 @@ public class FactList{
     }
 
 }
+
